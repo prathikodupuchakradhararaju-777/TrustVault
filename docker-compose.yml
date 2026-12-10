@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trustvault}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trustvault_local_pg_pw_change_in_prod}
+    volumes:
+      - trustvault_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-trustvault}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-docker-dev-secret-key-please-override-in-prod-928374}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      TRUSTVAULT_SECURE_COOKIES: ${TRUSTVAULT_SECURE_COOKIES:-False}
+      TRUSTVAULT_TRUSTED_PROXY_HEADERS: ${TRUSTVAULT_TRUSTED_PROXY_HEADERS:-False}
+      TRUSTVAULT_AUDIT_HMAC_SECRET: ${TRUSTVAULT_AUDIT_HMAC_SECRET:-local-docker-dev-audit-hmac-secret-override-in-prod-648291}
+      TRUSTVAULT_AUDIT_CHECKPOINT_FILE: /app/.secrets/audit_checkpoint.json
+      TRUSTVAULT_AUTO_INIT_ROLES: "true"
+      PGHOST: db
+      PGPORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-trustvault}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trustvault_local_pg_pw_change_in_prod}
+      TRUSTVAULT_APP_DB_PASSWORD: ${TRUSTVAULT_APP_DB_PASSWORD:-trustvault_app_pw_change_in_prod}
+      TRUSTVAULT_MIGRATOR_DB_PASSWORD: ${TRUSTVAULT_MIGRATOR_DB_PASSWORD:-trustvault_migrator_pw_change_in_prod}
+      DATABASE_URL: postgresql://trustvault_app:${TRUSTVAULT_APP_DB_PASSWORD:-trustvault_app_pw_change_in_prod}@db:5432/${POSTGRES_DB:-trustvault}
+      MIGRATION_DATABASE_URL: postgresql://trustvault_migrator:${TRUSTVAULT_MIGRATOR_DB_PASSWORD:-trustvault_migrator_pw_change_in_prod}@db:5432/${POSTGRES_DB:-trustvault}
+    volumes:
+      - trustvault_secrets:/app/.secrets
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+volumes:
+  trustvault_pgdata:
+  trustvault_secrets:

@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: trustvault-web
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health/
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: TRUSTVAULT_SECURE_COOKIES
+        value: "True"
+      - key: TRUSTVAULT_TRUSTED_PROXY_HEADERS
+        value: "True"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: TRUSTVAULT_AUDIT_HMAC_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: trustvault-db
+          property: connectionString
+      - key: MIGRATION_DATABASE_URL
+        fromDatabase:
+          name: trustvault-db
+          property: connectionString
+
+databases:
+  - name: trustvault-db
+    databaseName: trustvault
+    plan: starter

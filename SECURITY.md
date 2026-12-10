@@ -43,4 +43,6 @@ Set by `apps/common/middleware.py`:
 - `Referrer-Policy: strict-origin-when-cross-origin`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - `Cache-Control: no-store, no-cache, must-revalidate, private, max-age=0` on all authenticated/protected/API responses.
-- `Strict-Transport-Security: max-age=31536000; includeSubDomains` when `TRUSTVAULT_SECURE_COOKIES=True`.
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` and `SECURE_SSL_REDIRECT = True` (with `SECURE_REDIRECT_EXEMPT = [r"^health/$"]`) when `TRUSTVAULT_SECURE_COOKIES=True`.
+- `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically incorporate `RENDER_EXTERNAL_HOSTNAME` (wildcard `*` explicitly rejected in production).
+- Production runtime DB connection (`DATABASE_URL`) is verified on container boot to run as `trustvault_app` (`NOINHERIT`, non-superuser, append-only on audit tables), strictly separated from `PROVISIONING_DATABASE_URL` and `MIGRATION_DATABASE_URL`.

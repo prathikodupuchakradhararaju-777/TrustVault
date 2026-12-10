@@ -56,7 +56,9 @@ TrustVault is a **single-origin Django 5.1 web application** backed by **Postgre
 - **External Checkpoint:** After commit (`transaction.on_commit`), TrustVault updates `.secrets/audit_checkpoint.json` with an HMAC-signed `(sequence_number, event_hash)`. If someone deletes the newest tail rows from PostgreSQL, `verify_audit_integrity()` catches that the DB head is behind the external checkpoint.
 
 ## 9. Important Source Files & Functions
-- `config/settings.py` — Argon2, DB role selection, session/CSRF flags, upload limits.
+- `render.yaml` & `deploy/render.yaml` — Free Render Blueprint (`ipAllowList: []`, `PROVISIONING_DATABASE_URL`, `generateValue` secrets).
+- `scripts/bootstrap_prod_db.py` & `scripts/docker_entrypoint.sh` — Advisory-locked managed PostgreSQL role separation (`trustvault_migrator` vs `NOINHERIT` `trustvault_app`), live privilege verification, and credential stripping before `exec gunicorn`.
+- `config/settings.py` — Argon2, DB role selection, `RENDER_EXTERNAL_HOSTNAME` auto-binding (`ALLOWED_HOSTS` + `CSRF_TRUSTED_ORIGINS`), HTTPS redirect exempting `/health/`, upload limits.
 - `apps/common/middleware.py` — `RequestIdMiddleware`, `SecurityHeadersMiddleware`.
 - `apps/accounts/views.py` & `middleware.py` & `rate_limit.py` — Auth, rate limit, session validity.
 - `apps/documents/validation.py` & `preview.py` — Upload sanitization & safe PNG/TXT preview rendering.

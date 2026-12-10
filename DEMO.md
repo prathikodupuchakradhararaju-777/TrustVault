@@ -1,10 +1,12 @@
 # TrustVault — Live Demonstration Walkthrough (`DEMO.md`)
 
-1. **Start the Application:**
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\start_local.ps1
-   ```
-   Open `http://127.0.0.1:8000/`.
+1. **Start the Application (Local or Render Public URL):**
+   - Local Windows:
+     ```powershell
+     powershell -ExecutionPolicy Bypass -File scripts\start_local.ps1
+     ```
+     Open `http://127.0.0.1:8000/`.
+   - Render Deployment: Open your Render Blueprint HTTPS URL (`https://<service>.onrender.com/`) and verify `/health/` returns `200 {"status": "ok", "database": "connected"}`.
 
 2. **Create Accounts (Two Independent Users):**
    - Register **Owner A** (`owner@example.com`) and **Recipient B** (`recipient@example.com`) at `/auth/register/`.

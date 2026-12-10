@@ -59,11 +59,13 @@ To stop the local PostgreSQL server:
 powershell -ExecutionPolicy Bypass -File scripts\stop_local.ps1
 ```
 
-### Option B: Docker Compose (Cross-Platform)
-```bash
-docker compose up --build -d
-```
-Open `http://localhost:8000/`.
+### Option B: Render Free Blueprint & Docker Compose
+- **Render Blueprint (Free Tier):** Connect this private repository in Render (**New + → Blueprint**). Root [render.yaml](render.yaml) provisions a Free Docker Web Service (`trustvault-web`), Free PostgreSQL 17 (`trustvault-db` with `ipAllowList: []`), auto-generated secrets, `RENDER_EXTERNAL_HOSTNAME` host/CSRF binding, and automated role separation (`trustvault_migrator` vs least-privilege `trustvault_app`). See [DEPLOYMENT.md](DEPLOYMENT.md) for 30-day free DB backup/migration notes.
+- **Docker Compose (Cross-Platform):**
+  ```bash
+  docker compose up --build -d
+  ```
+  Open `http://localhost:8000/`.
 
 ---
 
@@ -82,7 +84,7 @@ See [THREATS.md](THREATS.md) and [SECURITY.md](SECURITY.md) for complete threat 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run_tests.ps1
 ```
-All **30** automated tests (Authentication, File Security, G1–G4, G5 PostgreSQL role/trigger/tamper/checkpoint verification, multi-threaded concurrency, and Playwright multi-browser E2E) run against real PostgreSQL 17. See [TEST_REPORT.md](TEST_REPORT.md).
+All **36** automated tests (Authentication, File Security, G1–G4, G5 PostgreSQL role/trigger/tamper/checkpoint verification, multi-threaded concurrency, Render deployment & managed PostgreSQL bootstrap, and Playwright multi-browser E2E) run against real PostgreSQL 17. See [TEST_REPORT.md](TEST_REPORT.md).
 
 ---
 

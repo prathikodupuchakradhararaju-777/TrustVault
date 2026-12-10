@@ -2,7 +2,9 @@
 
 **Execution Environment:**
 - OS: Windows 11 (Python 3.12.10)
-- Database: Real PostgreSQL 17.12 (`test_trustvault` isolated database, `trustvault_migrator` + `trustvault_app` roles active)
+- Database: Real PostgreSQL 17.12 (`test_trustvault` isolated database + `test_render_managed_sim` non-superuser managed DB simulation)
+- Dependency Check: `python -m pip check` → `No broken requirements found.`
+- Deploy Check: `python manage.py check --deploy --fail-level ERROR` (under `DJANGO_DEBUG=False`, `RENDER_EXTERNAL_HOSTNAME`, Base64 secrets, HTTPS settings) → exit code `0`
 - Test Runner: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p django -v`
 - Browser Engine: Microsoft Edge / Chromium via Playwright `sync_api` against `live_server`
 - Mocks of Authz / Permissions / Audit / DB: **None (0)**
@@ -11,12 +13,11 @@
 
 | Metric | Count |
 |---|---:|
-| **Total Tests Executed** | **30** |
-| **Passed** | **30** |
+| **Total Tests Executed** | **36** |
+| **Passed** | **36** |
 | **Failed** | **0** |
 | **Skipped** | **0** |
 | **Errors** | **0** |
-| **Total Duration** | **93.52s** |
 
 ## Suite Breakdown
 
@@ -59,5 +60,13 @@
 28. `test_concurrent_audit_logging_preserves_hash_chain` — PASSED
 29. `test_concurrent_access_and_revocation_serialization` — PASSED
 
+### Render Deployment & Managed PostgreSQL Regression (`tests/deployment/test_render_deployment.py`) — 6/6 PASSED
+30. `test_render_blueprint_consistency_and_free_plan` — PASSED
+31. `test_dockerfile_entrypoint_lf_and_gunicorn_dynamic_port` — PASSED
+32. `test_render_hostname_csrf_base64_secrets_and_deploy_check` — PASSED
+33. `test_production_settings_reject_wildcard_and_unseparated_credentials` — PASSED
+34. `test_managed_postgres_non_superuser_bootstrap_idempotency_and_failure` — PASSED
+35. `test_required_end_to_end_abc_workflow_and_ephemeral_checkpoint` — PASSED
+
 ### Real Multi-Browser E2E (`tests/e2e/test_browser_journey.py`) — 1/1 PASSED
-30. `test_full_browser_security_journey` — PASSED (0 console errors, 0 uncaught page errors)
+36. `test_full_browser_security_journey` — PASSED (0 console errors, 0 uncaught page errors)

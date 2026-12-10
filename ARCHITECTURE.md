@@ -46,6 +46,7 @@ To prevent deadlocks and revocation-vs-access race conditions, all transactional
 
 After the transaction commits, `transaction.on_commit` monotonically updates the external HMAC-signed checkpoint file (`AUDIT_CHECKPOINT_FILE`).
 
-## 4. Two-Role PostgreSQL Separation
+## 4. Two-Role PostgreSQL Separation (Local & Render Managed)
+- **`PROVISIONING_DATABASE_URL` (Bootstrap Only):** Used solely during container startup (`scripts/bootstrap_prod_db.py`) under PostgreSQL advisory lock `7772026` to provision roles idempotently, then unset before `exec gunicorn`.
 - **`trustvault_migrator`:** Owns tables and runs `manage.py migrate` (including `audit.0002_audit_immutability` triggers).
-- **`trustvault_app`:** Runtime application role granted `SELECT, INSERT, UPDATE, DELETE` on normal tables and strictly `SELECT, INSERT` on `audit_auditlog` and `audit_auditcheckpoint` (no `UPDATE`, `DELETE`, `TRUNCATE`, or `ALTER`).
+- **`trustvault_app` (`NOINHERIT`):** Runtime application role granted `SELECT, INSERT, UPDATE, DELETE` on normal tables and strictly `SELECT, INSERT` on `audit_auditlog` and `audit_auditcheckpoint` (no `UPDATE`, `DELETE`, `TRUNCATE`, `CREATE`, or `ALTER`).

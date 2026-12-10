@@ -135,5 +135,39 @@ All 30 tests passed in `93.52s` against PostgreSQL 17.12 (`30 passed, 0 failed, 
 - **AI-Generated & Executed:** All source code, PostgreSQL role scripts, Docker/CI configs, documentation, and the 30-test automated suite.
 - **Requiring Candidate Review Before External Submission:**
   - Review `THREATS.md`, `VIVA_GUIDE.md`, and `PROMPTS.md` to confirm full understanding before viva demonstration.
-  - Run `docker compose up --build` in a Docker-enabled environment if submitting a containerized deployment.
-  - Create a **private** GitHub repository and push local commits (`git remote add origin ... && git push -u origin main`).
+  - Run `docker compose up --build` in a Docker-enabled environment if testing containers locally.
+  - Authorize and apply the Render Blueprint (`render.yaml`) in the Render Dashboard.
+
+---
+
+## 5. Follow-Up Prompt: Render Deployment & Production Database Security Corrections
+
+### Prompt Summary
+The follow-up prompt instructed inspecting the pushed GitHub repository (`prathikodupuchakradhararaju-777/TrustVault.git`, `main`) and correcting Render Blueprint, production database role separation, Django production settings, Docker startup, secret hygiene, tests, and documentation for **free** Render deployment.
+
+### Issues Confirmed in Original Deployment Configuration
+1. **Paid plan & missing root Blueprint:** `deploy/render.yaml` used `plan: starter` and no root `render.yaml` existed.
+2. **Unseparated database credentials:** Both `DATABASE_URL` and `MIGRATION_DATABASE_URL` mapped to `fromDatabase.connectionString` (privileged DB owner).
+3. **Missing hostname / CSRF / network isolation:** `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `RENDER_EXTERNAL_HOSTNAME`, `postgresMajorVersion`, and `ipAllowList: []` were missing.
+4. **Missing `.dockerignore` and `.gitattributes`:** Could allow CRLF shell scripts or local secrets/test artifacts in Docker build contexts; `Dockerfile` `HEALTHCHECK` hardcoded port `8000` instead of `${PORT:-8000}`.
+5. **Ephemeral Render web filesystem vs file checkpoint:** On Render Free (no persistent web disk), a fresh container starts without `/tmp/trustvault_audit_checkpoint.json` even when persistent PostgreSQL `AuditCheckpoint` is valid.
+6. **Health check & HTTPS redirect interaction:** Enabling `SECURE_SSL_REDIRECT=True` without `SECURE_REDIRECT_EXEMPT=[r"^health/$"]` causes internal HTTP `/health/` probes to receive `301` instead of `200`.
+
+### Real Test Failures Encountered & Corrected During Implementation
+
+### Issue 7: `deploy/gunicorn.conf.py` Worker Count Test Picked Up `.env` `WEB_CONCURRENCY=2`
+**Initial approach:** Tested `deploy/gunicorn.conf.py` default `workers == 1` without clearing `WEB_CONCURRENCY`.
+**Problem discovered:** `config.settings` had already loaded `.env` (`WEB_CONCURRENCY=2`) into `os.environ`, causing `assert mod.workers == 1` to fail (`2 == 1`).
+**Correction:** Backed up and popped `WEB_CONCURRENCY` alongside `PORT` inside `test_dockerfile_entrypoint_lf_and_gunicorn_dynamic_port`.
+**Verification:** `test_dockerfile_entrypoint_lf_and_gunicorn_dynamic_port` passed.
+
+### Issue 8: PostgreSQL 17 Rejected `ALTER ROLE ... NOSUPERUSER` From Non-Superuser `CREATEROLE` User
+**Initial approach:** `provision_managed_roles` in `scripts/bootstrap_prod_db.py` issued `CREATE ROLE ... NOSUPERUSER` and `ALTER ROLE ... NOSUPERUSER` on repeated startups.
+**Problem discovered:** Testing against a real non-superuser `CREATEROLE` PostgreSQL 17 role (`render_prov_sim`) failed with `psycopg.errors.InsufficientPrivilege: permission denied to alter role / DETAIL: Only roles with the SUPERUSER attribute may change the SUPERUSER attribute` (this would have failed on Render Managed PostgreSQL!).
+**Correction:** Omitted `NOSUPERUSER` from non-superuser DDL (PostgreSQL creates non-superusers by default) and explicitly verified `rolsuper is False` via SQL query and `RuntimeError` guard instead; also added `NOINHERIT` and live verification of `trustvault_app` restrictions (`UPDATE`/`DELETE`/`TRUNCATE`/`CREATE TABLE` blocked).
+**Verification:** `test_managed_postgres_non_superuser_bootstrap_idempotency_and_failure` passed against real PostgreSQL 17 (including repeated idempotent deploy and non-`CREATEROLE` fail-closed test).
+
+### Remaining Deployment Limitations
+- **Render CLI / Dashboard Authorization:** No `render` CLI or Render API token is authenticated in this local workspace, and Docker Desktop is not installed locally; therefore `docker build` could not be executed locally and live Render provisioning requires authorizing the Blueprint in the Render Dashboard.
+- **Render Free Tier Limits:** Free web service spins down after 15 minutes idle (512 MB RAM); Free PostgreSQL (1 GB) expires 30 days after creation unless upgraded or backed up/migrated ([deploy/backup_restore.md](deploy/backup_restore.md)).
+- **Process Env Boundary:** Stripping `PROVISIONING_DATABASE_URL` before `exec gunicorn` protects against app-level credential introspection, not host/platform root compromise.

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Upload Document{% endblock %}
+{% block page_heading %}Upload Confidential Document{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Private Encrypted-Transit PostgreSQL Upload</h2>
+  </div>
+  <div class="panel-body">
+    <div class="alert alert-info">
+      <strong>Supported formats:</strong> PDF, TXT, PNG, JPG, JPEG.
+      <strong>Maximum file size:</strong> {{ max_upload_mb }} MB.
+      Uploaded documents are private by default and stored in PostgreSQL with SHA-256 integrity checksums.
+    </div>
+
+    <form id="tv-upload-form" method="post" action="/api/documents/upload/" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label" for="id_title">Document title</label>
+        <input class="form-control" id="id_title" name="title" type="text" required maxlength="200" placeholder="e.g., Q4 Security Audit Summary">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="id_description">Description (optional)</label>
+        <textarea class="form-control" id="id_description" name="description" rows="3" maxlength="2000" placeholder="Optional context or classification notes..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="id_file">Select file</label>
+        <div id="tv-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop a file to upload">
+          <p><strong>Drag and drop a file here</strong> or click to browse</p>
+          <p id="tv-selected-file" class="form-hint">No file selected yet.</p>
+        </div>
+        <input id="id_file" name="file" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg" class="hidden" required>
+      </div>
+      <button type="submit" id="tv-upload-submit" class="btn btn-primary">Upload Confidential Document</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

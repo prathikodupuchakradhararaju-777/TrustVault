@@ -1,0 +1,90 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}TrustVault{% endblock %} — TrustVault</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/logo.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/trustvault.css' %}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside id="tv-sidebar" class="sidebar" aria-label="Primary navigation">
+      <a href="/dashboard/" class="sidebar-brand">
+        <img src="{% static 'images/logo.svg' %}" alt="TrustVault logo">
+        <span>TrustVault</span>
+      </a>
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Workspace</div>
+        <a href="/dashboard/" class="nav-link {% if request.path == '/dashboard/' %}active{% endif %}">Overview</a>
+        <a href="/dashboard/documents/" class="nav-link {% if request.path == '/dashboard/documents/' %}active{% endif %}">My Documents</a>
+        <a href="/dashboard/shared/" class="nav-link {% if request.path == '/dashboard/shared/' %}active{% endif %}">Shared With Me</a>
+        <a href="/dashboard/upload/" class="nav-link {% if request.path == '/dashboard/upload/' %}active{% endif %}">Upload Document</a>
+
+        <div class="nav-section-label">Security &amp; Account</div>
+        <a href="/dashboard/audit/" class="nav-link {% if request.path == '/dashboard/audit/' %}active{% endif %}">Audit Trail</a>
+        <a href="/dashboard/profile/" class="nav-link {% if request.path == '/dashboard/profile/' %}active{% endif %}">Profile &amp; Settings</a>
+
+        {% if request.user.is_admin %}
+        <div class="nav-section-label">Administration</div>
+        <a href="/admin-audit/" class="nav-link {% if request.path == '/admin-audit/' %}active{% endif %}">Admin Audit Console</a>
+        <a href="/admin-audit/verify/" class="nav-link {% if request.path == '/admin-audit/verify/' %}active{% endif %}">Integrity Verification</a>
+        <a href="/admin-audit/events/" class="nav-link {% if request.path == '/admin-audit/events/' %}active{% endif %}">Security Events</a>
+        {% endif %}
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-summary">
+          <div class="user-summary-name">{{ request.user.username }}</div>
+          <div class="user-summary-email">{{ request.user.email }}</div>
+        </div>
+        <form method="post" action="/auth/logout/">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-nav-ghost btn-sm btn-full">Sign Out</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="tv-mobile-menu" class="mobile-menu-btn" aria-label="Toggle navigation menu">Menu</button>
+          <div>
+            <h1 class="page-title">{% block page_heading %}TrustVault{% endblock %}</h1>
+            <p class="page-subtitle">Confidential by default. Controlled by you.</p>
+          </div>
+        </div>
+        <div>
+          <a href="/dashboard/upload/" class="btn btn-primary btn-sm">Upload Document</a>
+        </div>
+      </header>
+
+      <main class="content-container">
+        <div id="tv-toast-area" aria-live="polite"></div>
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}" role="alert">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div id="tv-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tv-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <h2 id="tv-modal-title">Confirm Action</h2>
+      <p id="tv-modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="tv-modal-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="tv-modal-confirm" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{% static 'js/trustvault.js' %}"></script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Shared With Me{% endblock %}
+{% block page_heading %}Shared With Me{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Documents Actively Shared With You</h2>
+  </div>
+  <div class="panel-body">
+    <form method="get" class="filter-bar" aria-label="Filter shared documents">
+      <input class="form-control search-input" type="search" name="q" value="{{ filters.q }}" placeholder="Search shared documents..." aria-label="Search shared documents">
+      <select class="form-control" name="type" aria-label="Filter by format">
+        <option value="all" {% if filters.type == 'all' %}selected{% endif %}>All Formats</option>
+        <option value="pdf" {% if filters.type == 'pdf' %}selected{% endif %}>PDF</option>
+        <option value="txt" {% if filters.type == 'txt' %}selected{% endif %}>TXT</option>
+        <option value="png" {% if filters.type == 'png' %}selected{% endif %}>PNG</option>
+        <option value="jpg" {% if filters.type == 'jpg' %}selected{% endif %}>JPG</option>
+        <option value="jpeg" {% if filters.type == 'jpeg' %}selected{% endif %}>JPEG</option>
+      </select>
+      <select class="form-control" name="permission" aria-label="Filter by permission level">
+        <option value="ALL" {% if filters.permission == 'ALL' %}selected{% endif %}>All Permissions</option>
+        <option value="VIEW" {% if filters.permission == 'VIEW' %}selected{% endif %}>View Only</option>
+        <option value="DOWNLOAD" {% if filters.permission == 'DOWNLOAD' %}selected{% endif %}>Download</option>
+      </select>
+      <select class="form-control" name="sort" aria-label="Sort shared documents">
+        <option value="-date" {% if filters.sort == '-date' %}selected{% endif %}>Newest First</option>
+        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Title (A-Z)</option>
+        <option value="-size" {% if filters.sort == '-size' %}selected{% endif %}>Largest Size</option>
+      </select>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+    </form>
+
+    {% if page_obj.object_list %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Owner</th>
+              <th>Format</th>
+              <th>Size</th>
+              <th>Permission</th>
+              <th>Granted (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in page_obj.object_list %}
+            <tr>
+              <td><a href="/documents/{{ doc.id }}/">{{ doc.title }}</a></td>
+              <td>{{ doc.owner_email }}</td>
+              <td><span class="badge badge-view">{{ doc.file_extension|upper }}</span></td>
+              <td>{{ doc.file_size|filesizeformat }}</td>
+              <td>
+                {% if doc.permission_level == 'DOWNLOAD' %}
+                  <span class="badge badge-download">VIEW &amp; DOWNLOAD</span>
+                {% else %}
+                  <span class="badge badge-view">VIEW ONLY</span>
+                {% endif %}
+              </td>
+              <td>{{ doc.granted_at|date:"Y-m-d H:i" }}</td>
+              <td class="actions-cell">
+                <a href="/documents/{{ doc.id }}/viewer/" class="btn btn-primary btn-sm">Open Preview</a>
+                {% if doc.permission_level == 'DOWNLOAD' %}
+                  <a href="/api/documents/{{ doc.id }}/download/" class="btn btn-secondary btn-sm">Download Original</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No active shared documents</h3>
+        <p>Documents shared with your account appear here. Revoked documents are removed immediately.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

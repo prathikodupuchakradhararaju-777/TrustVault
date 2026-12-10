@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Audit Integrity Verification{% endblock %}
+{% block page_heading %}Cryptographic Audit Integrity Verification{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">HMAC-SHA-256 Chain &amp; Checkpoint Report</h2>
+    <a href="/admin-audit/verify/" class="btn btn-primary btn-sm">Re-run Verification</a>
+  </div>
+  <div class="panel-body">
+    {% if report.valid %}
+      <div class="alert alert-success">
+        <strong>VERIFIED (VALID):</strong> Complete HMAC-SHA-256 hash chain, sequence continuity, database state, and external protected checkpoint verified cleanly.
+      </div>
+    {% else %}
+      <div class="alert alert-error">
+        <strong>INTEGRITY FAILURE (TAMPERED):</strong> One or more cryptographic chain or checkpoint checks failed!
+      </div>
+    {% endif %}
+
+    <div class="detail-grid">
+      <div class="detail-label">Verification Status</div>
+      <div><span class="badge {% if report.valid %}badge-success{% else %}badge-denied{% endif %}">{{ report.status }}</span></div>
+
+      <div class="detail-label">Entries Checked</div>
+      <div>{{ report.checked_entries }}</div>
+
+      <div class="detail-label">Chain Head Sequence</div>
+      <div class="mono">#{{ report.head_sequence }}</div>
+
+      <div class="detail-label">Chain Head Hash</div>
+      <div class="mono">{{ report.head_hash }}</div>
+
+      <div class="detail-label">Protected Checkpoint Seq</div>
+      <div class="mono">{{ report.checkpoint_sequence|default:"0 (No checkpoint yet)" }}</div>
+
+      <div class="detail-label">Checkpoint Verified</div>
+      <div>{{ report.checkpoint_verified }}</div>
+
+      <div class="detail-label">Verified Timestamp</div>
+      <div class="mono">{{ report.verified_at }}</div>
+    </div>
+
+    {% if report.errors %}
+    <h3>Detected Anomalies</h3>
+    <ul>
+      {% for err in report.errors %}
+        <li>{{ err }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

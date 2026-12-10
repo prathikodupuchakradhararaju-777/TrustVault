@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Account Settings{% endblock %}
+{% block page_heading %}Profile &amp; Account Settings{% endblock %}
+{% block content %}
+<div class="two-col-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Account Identity</h2>
+    </div>
+    <div class="panel-body">
+      <div class="detail-grid">
+        <div class="detail-label">Display Name</div>
+        <div>{{ profile_user.username }}</div>
+
+        <div class="detail-label">Email Address</div>
+        <div class="mono">{{ profile_user.email }}</div>
+
+        <div class="detail-label">Assigned Role</div>
+        <div><span class="badge badge-owner">{{ profile_user.role }}</span></div>
+
+        <div class="detail-label">Created (UTC)</div>
+        <div>{{ profile_user.created_at|date:"Y-m-d H:i:s" }}</div>
+
+        <div class="detail-label">Last Login (UTC)</div>
+        <div>{{ profile_user.last_login|date:"Y-m-d H:i:s"|default:"Current session" }}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Change Password</h2>
+    </div>
+    <div class="panel-body">
+      <p class="form-hint">Changing your password rotates your session and immediately invalidates all other active sessions.</p>
+      <form method="post" action="/auth/change-password/">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="id_current_password">Current password</label>
+          <input class="form-control" id="id_current_password" name="current_password" type="password" required autocomplete="current-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_new_password">New password</label>
+          <input class="form-control" id="id_new_password" name="new_password" type="password" required minlength="10" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="id_confirm_password">Confirm new password</label>
+          <input class="form-control" id="id_confirm_password" name="confirm_password" type="password" required minlength="10" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary">Update Password</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

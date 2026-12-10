@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Admin Audit Console{% endblock %}
+{% block page_heading %}Restricted Audit Administration{% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  <strong>Scope Boundary (G4):</strong> Audit administrators can inspect system audit trails and verify cryptographic integrity,
+  but cannot access confidential document contents unless explicitly authorized as owner or recipient.
+</div>
+
+<section class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Audit Entries</div>
+    <div class="stat-value">{{ summary.total_events }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Denied Operations</div>
+    <div class="stat-value">{{ summary.denied_events }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Failed Operations</div>
+    <div class="stat-value">{{ summary.failed_events }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Chain Verification</div>
+    <div class="stat-value">{{ chain_state.last_verified_status|default:"UNVERIFIED" }}</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Global Security Audit Log</h2>
+    <div class="actions-cell">
+      <a href="/admin-audit/verify/" class="btn btn-primary btn-sm">Verify Integrity Now</a>
+      <a href="/admin-audit/events/" class="btn btn-secondary btn-sm">Denied &amp; Failed Events</a>
+    </div>
+  </div>
+  <div class="panel-body">
+    <form method="get" class="filter-bar">
+      <select class="form-control" name="action" aria-label="Filter by action">
+        <option value="">All Actions</option>
+        {% for val, label in actions %}
+          <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-control" name="outcome" aria-label="Filter by outcome">
+        <option value="">All Outcomes</option>
+        {% for val, label in outcomes %}
+          <option value="{{ val }}" {% if outcome_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary">Filter</button>
+    </form>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Seq</th>
+            <th>Action</th>
+            <th>Outcome</th>
+            <th>Actor</th>
+            <th>Document UUID</th>
+            <th>Affected User ID</th>
+            <th>Perm Change</th>
+            <th>Detail</th>
+            <th>Current Hash</th>
+            <th>Time (UTC)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ev in page_obj.object_list %}
+          <tr>
+            <td class="mono">#{{ ev.sequence_number }}</td>
+            <td>{{ ev.action }}</td>
+            <td><span class="badge {% if ev.outcome == 'SUCCESS' %}badge-success{% elif ev.outcome == 'DENIED' %}badge-denied{% else %}badge-failure{% endif %}">{{ ev.outcome }}</span></td>
+            <td>{{ ev.actor_identity }}</td>
+            <td class="mono">{{ ev.document_id|default:"—" }}</td>
+            <td class="mono">{{ ev.affected_user_id|default:"—" }}</td>
+            <td class="mono">{{ ev.previous_permission|default:"—" }} → {{ ev.updated_permission|default:"—" }}</td>
+            <td>{{ ev.detail }}</td>
+            <td class="mono" title="{{ ev.current_hash }}">{{ ev.current_hash|slice:":12" }}…</td>
+            <td>{{ ev.timestamp|date:"Y-m-d H:i:s" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

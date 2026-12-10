@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Audit Trail{% endblock %}
+{% block page_heading %}Tamper-Evident Audit Trail{% endblock %}
+{% block content %}
+{% if chain_state %}
+<div class="alert {% if chain_state.last_verified_status == 'TAMPERED' %}alert-error{% else %}alert-info{% endif %}">
+  <strong>Audit Chain Status:</strong>
+  Sequence Head <span class="mono">#{{ chain_state.last_sequence }}</span> —
+  Verification Status: <strong>{{ chain_state.last_verified_status }}</strong>
+  {% if chain_state.last_verified_at %}(Last verified {{ chain_state.last_verified_at|date:"Y-m-d H:i:s" }} UTC){% endif %}
+</div>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Your Account &amp; Owned-Document Events</h2>
+  </div>
+  <div class="panel-body">
+    <form method="get" class="filter-bar">
+      <select class="form-control" name="action" aria-label="Filter by action">
+        <option value="">All Actions</option>
+        {% for val, label in actions %}
+          <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-control" name="outcome" aria-label="Filter by outcome">
+        <option value="">All Outcomes</option>
+        {% for val, label in outcomes %}
+          <option value="{{ val }}" {% if outcome_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary">Filter</button>
+    </form>
+
+    {% if page_obj.object_list %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Action</th>
+              <th>Outcome</th>
+              <th>Actor</th>
+              <th>Document UUID</th>
+              <th>Detail</th>
+              <th>Chain Hash</th>
+              <th>Timestamp (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in page_obj.object_list %}
+            <tr>
+              <td class="mono">#{{ ev.sequence_number }}</td>
+              <td>{{ ev.action }}</td>
+              <td><span class="badge {% if ev.outcome == 'SUCCESS' %}badge-success{% elif ev.outcome == 'DENIED' %}badge-denied{% else %}badge-failure{% endif %}">{{ ev.outcome }}</span></td>
+              <td>{{ ev.actor_identity }}</td>
+              <td class="mono">{{ ev.document_id|default:"—" }}</td>
+              <td>{{ ev.detail }}</td>
+              <td class="mono" title="{{ ev.current_hash }}">{{ ev.current_hash|slice:":14" }}…</td>
+              <td>{{ ev.timestamp|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pagination" aria-label="Audit pagination">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-secondary btn-sm" href="?action={{ action_filter }}&outcome={{ outcome_filter }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn-secondary btn-sm" href="?action={{ action_filter }}&outcome={{ outcome_filter }}&page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state"><p>No matching audit events found.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

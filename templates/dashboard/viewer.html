@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Preview: {{ doc.title }}{% endblock %}
+{% block page_heading %}Secure Document Viewer{% endblock %}
+{% block content %}
+<div class="alert alert-info">
+  {% if permission_level == 'VIEW' %}
+    <strong>View-Only Access Enforced:</strong> You are viewing a server-rendered preview. Original document bytes cannot be downloaded through TrustVault. Note: view-only controls cannot prevent operating-system screenshots or copying text visible on screen.
+  {% else %}
+    <strong>Server-Controlled Preview:</strong> Each preview page is independently authorized on every request with <span class="mono">Cache-Control: no-store, private</span>.
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="viewer-toolbar">
+    <div>
+      <strong>{{ doc.title }}</strong>
+      <span class="badge {% if is_owner %}badge-owner{% elif permission_level == 'DOWNLOAD' %}badge-download{% else %}badge-view{% endif %}">{{ permission_level }}</span>
+    </div>
+    <div class="actions-cell">
+      <button type="button" id="tv-prev-page" class="btn btn-secondary btn-sm">Previous Page</button>
+      <span id="tv-page-indicator" class="mono">Page 1 of {{ doc.page_count }}</span>
+      <button type="button" id="tv-next-page" class="btn btn-secondary btn-sm">Next Page</button>
+      <a href="/documents/{{ doc.id }}/" class="btn btn-secondary btn-sm">Details</a>
+      {% if can_download %}
+        <a href="/api/documents/{{ doc.id }}/download/" class="btn btn-primary btn-sm">Download Original</a>
+      {% endif %}
+    </div>
+  </div>
+  <div id="tv-viewer-stage" class="viewer-stage">
+    <div class="alert alert-info">Initializing secure preview...</div>
+  </div>
+</section>
+
+{{ viewer_config|json_script:"tv-viewer-config" }}
+{% endblock %}

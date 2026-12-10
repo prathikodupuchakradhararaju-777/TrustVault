@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Sharing: {{ doc.title }}{% endblock %}
+{% block page_heading %}Manage Document Sharing{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Grant Access — {{ doc.title }}</h2>
+    <a href="/documents/{{ doc.id }}/" class="btn btn-secondary btn-sm">Back to Document</a>
+  </div>
+  <div class="panel-body">
+    <form id="tv-share-form" data-doc-id="{{ doc.id }}">
+      {% csrf_token %}
+      <div class="filter-bar">
+        <div class="search-input">
+          <label class="form-label" for="share-email">Recipient Registered Email</label>
+          <input class="form-control" id="share-email" name="email" type="email" required placeholder="recipient@example.com">
+        </div>
+        <div>
+          <label class="form-label" for="share-permission">Permission Level</label>
+          <select class="form-control" id="share-permission" name="permission_level">
+            <option value="VIEW">View Only</option>
+            <option value="DOWNLOAD">View &amp; Download</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">&nbsp;</label>
+          <button type="submit" id="tv-share-submit" class="btn btn-primary">Grant Access</button>
+        </div>
+      </div>
+      <p class="form-hint">Sharing is identity-based by exact registered email. No public links or directory listings are used.</p>
+    </form>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Recipient Access List</h2>
+  </div>
+  <div class="panel-body">
+    {% if permissions %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Status</th>
+              <th>Permission Level</th>
+              <th>Granted (UTC)</th>
+              <th>Last Updated / Revoked</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for perm in permissions %}
+            <tr>
+              <td>
+                <strong>{{ perm.recipient.username }}</strong><br>
+                <span class="mono">{{ perm.recipient.email }}</span>
+              </td>
+              <td>
+                {% if perm.is_revoked %}
+                  <span class="badge badge-denied">REVOKED</span>
+                {% else %}
+                  <span class="badge badge-success">ACTIVE</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if not perm.is_revoked %}
+                  <select class="form-control" aria-label="Permission for {{ perm.recipient.email }}" data-perm-select data-doc-id="{{ doc.id }}" data-user-id="{{ perm.recipient_id }}">
+                    <option value="VIEW" {% if perm.permission_level == 'VIEW' %}selected{% endif %}>View Only</option>
+                    <option value="DOWNLOAD" {% if perm.permission_level == 'DOWNLOAD' %}selected{% endif %}>View &amp; Download</option>
+                  </select>
+                {% else %}
+                  <span class="badge badge-view">{{ perm.permission_level }}</span>
+                {% endif %}
+              </td>
+              <td>{{ perm.granted_at|date:"Y-m-d H:i:s" }}</td>
+              <td>
+                {% if perm.is_revoked and perm.revoked_at %}
+                  Revoked {{ perm.revoked_at|date:"Y-m-d H:i:s" }}
+                {% else %}
+                  {{ perm.updated_at|date:"Y-m-d H:i:s" }}
+                {% endif %}
+              </td>
+              <td>
+                {% if not perm.is_revoked %}
+                  <button type="button" class="btn btn-danger btn-sm" data-revoke-btn data-doc-id="{{ doc.id }}" data-user-id="{{ perm.recipient_id }}" data-user-email="{{ perm.recipient.email }}">Revoke Immediately</button>
+                {% else %}
+                  <span class="form-hint">No active access</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No recipients configured</h3>
+        <p>This document is private by default and visible only to you.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

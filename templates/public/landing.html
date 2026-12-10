@@ -1,0 +1,31 @@
+{% extends "public_base.html" %}
+{% block title %}Secure Document Sharing{% endblock %}
+{% block content %}
+<section class="hero-box">
+  <h1>Confidential by default. Controlled by you.</h1>
+  <p>
+    TrustVault is a server-enforced confidential document sharing and access control platform.
+    Every document remains private in PostgreSQL storage, shared strictly by verified account identity,
+    with immediate revocation and an append-only cryptographic audit trail.
+  </p>
+  <div class="actions-cell">
+    <a href="/auth/register/" class="btn btn-primary">Create Account</a>
+    <a href="/auth/login/" class="btn btn-secondary">Sign In</a>
+  </div>
+</section>
+
+<section class="feature-grid" aria-label="Core security guarantees">
+  <div class="feature-card">
+    <h2>Server-Enforced Authorization</h2>
+    <p>Every metadata, preview, download, and sharing endpoint independently enforces object-level permissions inside PostgreSQL transactions.</p>
+  </div>
+  <div class="feature-card">
+    <h2>Immediate Access Revocation</h2>
+    <p>Document-level row locking serializes access checks and permission revocations so revoked users lose access immediately.</p>
+  </div>
+  <div class="feature-card">
+    <h2>Tamper-Evident Audit Chain</h2>
+    <p>All security events are chained with HMAC-SHA-256, guarded by PostgreSQL triggers, and verified against protected checkpoints.</p>
+  </div>
+</section>
+{% endblock %}

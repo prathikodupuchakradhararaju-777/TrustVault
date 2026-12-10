@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}TrustVault{% endblock %} — TrustVault</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/logo.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/trustvault.css' %}">
+</head>
+<body>
+  <header class="public-header">
+    <div class="public-header-inner">
+      <a href="/" class="public-brand">
+        <img src="{% static 'images/logo.svg' %}" alt="TrustVault logo">
+        <span>TrustVault</span>
+      </a>
+      <nav class="public-nav" aria-label="Public navigation">
+        {% if request.user.is_authenticated %}
+          <a href="/dashboard/" class="btn btn-primary btn-sm">Go to Dashboard</a>
+        {% else %}
+          <a href="/auth/login/" class="btn btn-nav-ghost btn-sm">Sign In</a>
+          <a href="/auth/register/" class="btn btn-primary btn-sm">Create Account</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="public-main">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}" role="alert">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{% static 'js/trustvault.js' %}"></script>
+</body>
+</html>

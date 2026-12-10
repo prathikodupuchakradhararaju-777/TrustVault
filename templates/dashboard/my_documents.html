@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}My Documents{% endblock %}
+{% block page_heading %}My Documents{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Owned Confidential Documents</h2>
+    <a href="/dashboard/upload/" class="btn btn-primary btn-sm">Upload Document</a>
+  </div>
+  <div class="panel-body">
+    <form method="get" class="filter-bar" aria-label="Search and filter documents">
+      <input class="form-control search-input" type="search" name="q" value="{{ filters.q }}" placeholder="Search by title, description, or filename..." aria-label="Search documents">
+      <select class="form-control" name="type" aria-label="Filter by file type">
+        <option value="all" {% if filters.type == 'all' %}selected{% endif %}>All Formats</option>
+        <option value="pdf" {% if filters.type == 'pdf' %}selected{% endif %}>PDF</option>
+        <option value="txt" {% if filters.type == 'txt' %}selected{% endif %}>TXT</option>
+        <option value="png" {% if filters.type == 'png' %}selected{% endif %}>PNG</option>
+        <option value="jpg" {% if filters.type == 'jpg' %}selected{% endif %}>JPG</option>
+        <option value="jpeg" {% if filters.type == 'jpeg' %}selected{% endif %}>JPEG</option>
+      </select>
+      <select class="form-control" name="sort" aria-label="Sort documents">
+        <option value="-date" {% if filters.sort == '-date' %}selected{% endif %}>Newest First</option>
+        <option value="date" {% if filters.sort == 'date' %}selected{% endif %}>Oldest First</option>
+        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Title (A-Z)</option>
+        <option value="-name" {% if filters.sort == '-name' %}selected{% endif %}>Title (Z-A)</option>
+        <option value="-size" {% if filters.sort == '-size' %}selected{% endif %}>Largest Size</option>
+        <option value="size" {% if filters.sort == 'size' %}selected{% endif %}>Smallest Size</option>
+      </select>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+    </form>
+
+    {% if page_obj.object_list %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>File</th>
+              <th>Format</th>
+              <th>Size</th>
+              <th>Active Shares</th>
+              <th>Uploaded (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in page_obj.object_list %}
+            <tr>
+              <td><a href="/documents/{{ doc.id }}/">{{ doc.title }}</a></td>
+              <td class="mono">{{ doc.original_filename }}</td>
+              <td><span class="badge badge-view">{{ doc.file_extension|upper }}</span></td>
+              <td>{{ doc.file_size|filesizeformat }}</td>
+              <td>{{ doc.share_count }}</td>
+              <td>{{ doc.created_at|date:"Y-m-d H:i" }}</td>
+              <td class="actions-cell">
+                <a href="/documents/{{ doc.id }}/viewer/" class="btn btn-secondary btn-sm">Preview</a>
+                <a href="/api/documents/{{ doc.id }}/download/" class="btn btn-secondary btn-sm">Download</a>
+                <a href="/documents/{{ doc.id }}/sharing/" class="btn btn-secondary btn-sm">Manage Sharing</a>
+                <button type="button" class="btn btn-danger btn-sm" data-delete-doc="{{ doc.id }}" data-doc-title="{{ doc.title }}">Delete</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+      <nav class="pagination" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-secondary btn-sm" href="?q={{ filters.q|urlencode }}&type={{ filters.type }}&sort={{ filters.sort }}&page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="btn btn-secondary btn-sm" href="?q={{ filters.q|urlencode }}&type={{ filters.type }}&sort={{ filters.sort }}&page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>No matching owned documents</h3>
+        <p>Upload a confidential file or adjust your search filters.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

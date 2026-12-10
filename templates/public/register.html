@@ -1,0 +1,29 @@
+{% extends "public_base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>Create a TrustVault account</h1>
+  <p class="lead">Register with a strong password (10+ characters, uppercase, lowercase, digit, symbol).</p>
+  <form method="post" action="/auth/register/">
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label" for="id_username">Display name</label>
+      <input class="form-control" id="id_username" name="username" type="text" value="{{ username|default:'' }}" required minlength="2" maxlength="100" autocomplete="name">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="id_email">Email address</label>
+      <input class="form-control" id="id_email" name="email" type="email" value="{{ email|default:'' }}" required autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="id_password">Password</label>
+      <input class="form-control" id="id_password" name="password" type="password" required minlength="10" autocomplete="new-password">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="id_password_confirm">Confirm password</label>
+      <input class="form-control" id="id_password_confirm" name="password_confirm" type="password" required minlength="10" autocomplete="new-password">
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+  </form>
+  <p class="form-hint">Already registered? <a href="/auth/login/">Sign in</a>.</p>
+</div>
+{% endblock %}

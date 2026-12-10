@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Overview Dashboard{% endblock %}
+{% block page_heading %}Overview Dashboard{% endblock %}
+{% block content %}
+<section class="stats-grid" aria-label="Workspace metrics">
+  <div class="stat-card">
+    <div class="stat-label">Owned Documents</div>
+    <div class="stat-value">{{ stats.owned_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Shared With Me</div>
+    <div class="stat-value">{{ stats.shared_with_me_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Documents Shared by Me</div>
+    <div class="stat-value">{{ stats.shared_by_me_doc_count }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Sharing Grants</div>
+    <div class="stat-value">{{ stats.active_permissions_count }}</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Recent Owned Documents</h2>
+    <div class="actions-cell">
+      <a href="/dashboard/upload/" class="btn btn-primary btn-sm">Quick Upload</a>
+      <a href="/dashboard/documents/" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+  </div>
+  <div class="panel-body">
+    {% if recent_documents %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Format</th>
+              <th>Size</th>
+              <th>Uploaded (UTC)</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for doc in recent_documents %}
+            <tr>
+              <td><a href="/documents/{{ doc.id }}/">{{ doc.title }}</a></td>
+              <td><span class="badge badge-view">{{ doc.file_extension|upper }}</span></td>
+              <td>{{ doc.file_size|filesizeformat }}</td>
+              <td>{{ doc.created_at|date:"Y-m-d H:i" }}</td>
+              <td class="actions-cell">
+                <a href="/documents/{{ doc.id }}/viewer/" class="btn btn-secondary btn-sm">Preview</a>
+                <a href="/documents/{{ doc.id }}/sharing/" class="btn btn-secondary btn-sm">Share</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No documents uploaded yet</h3>
+        <p>Upload a confidential PDF, TXT, PNG, or JPEG file to get started.</p>
+        <a href="/dashboard/upload/" class="btn btn-primary btn-sm">Upload First Document</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<div class="two-col-grid">
+  <section class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Recent Document Activity</h2>
+      <a href="/dashboard/audit/" class="btn btn-secondary btn-sm">Full Audit</a>
+    </div>
+    <div class="panel-body">
+      {% if recent_doc_activity %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Outcome</th>
+                <th>Actor</th>
+                <th>Time (UTC)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ev in recent_doc_activity %}
+              <tr>
+                <td>{{ ev.action }}</td>
+                <td><span class="badge {% if ev.outcome == 'SUCCESS' %}badge-success{% elif ev.outcome == 'DENIED' %}badge-denied{% else %}badge-failure{% endif %}">{{ ev.outcome }}</span></td>
+                <td>{{ ev.actor_identity }}</td>
+                <td>{{ ev.timestamp|date:"Y-m-d H:i:s" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state"><p>No document activity recorded yet.</p></div>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Recent Security Activity</h2>
+    </div>
+    <div class="panel-body">
+      {% if recent_security_activity %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Outcome</th>
+                <th>Detail</th>
+                <th>Time (UTC)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ev in recent_security_activity %}
+              <tr>
+                <td>{{ ev.action }}</td>
+                <td><span class="badge {% if ev.outcome == 'SUCCESS' %}badge-success{% elif ev.outcome == 'DENIED' %}badge-denied{% else %}badge-failure{% endif %}">{{ ev.outcome }}</span></td>
+                <td>{{ ev.detail|truncatechars:48 }}</td>
+                <td>{{ ev.timestamp|date:"Y-m-d H:i:s" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state"><p>No security events recorded yet.</p></div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

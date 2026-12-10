@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }}{% endblock %}
+{% block page_heading %}Document Details{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">{{ doc.title }}</h2>
+    <div class="actions-cell">
+      <a href="/documents/{{ doc.id }}/viewer/" class="btn btn-primary btn-sm">Open Secure Viewer</a>
+      {% if can_download %}
+        <a href="/api/documents/{{ doc.id }}/download/" class="btn btn-secondary btn-sm">Download Original</a>
+      {% endif %}
+      {% if is_owner %}
+        <a href="/documents/{{ doc.id }}/sharing/" class="btn btn-secondary btn-sm">Manage Sharing</a>
+        <button type="button" class="btn btn-danger btn-sm" data-delete-doc="{{ doc.id }}" data-doc-title="{{ doc.title }}" data-redirect="/dashboard/documents/">Delete Document</button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="panel-body">
+    <div class="detail-grid">
+      <div class="detail-label">Document UUID</div>
+      <div class="mono">{{ doc.id }}</div>
+
+      <div class="detail-label">Owner</div>
+      <div>{{ doc.owner.username }} ({{ doc.owner.email }})</div>
+
+      <div class="detail-label">Your Access Level</div>
+      <div>
+        {% if is_owner %}
+          <span class="badge badge-owner">OWNER</span>
+        {% elif permission_level == 'DOWNLOAD' %}
+          <span class="badge badge-download">VIEW &amp; DOWNLOAD</span>
+        {% else %}
+          <span class="badge badge-view">VIEW ONLY</span>
+        {% endif %}
+      </div>
+
+      <div class="detail-label">Original Filename</div>
+      <div class="mono">{{ doc.original_filename }}</div>
+
+      <div class="detail-label">Format &amp; MIME</div>
+      <div>{{ doc.file_extension|upper }} ({{ doc.mime_type }})</div>
+
+      <div class="detail-label">Size &amp; Pages</div>
+      <div>{{ doc.file_size|filesizeformat }} ({{ doc.file_size }} bytes) — {{ doc.page_count }} page(s)</div>
+
+      <div class="detail-label">SHA-256 Checksum</div>
+      <div class="mono">{{ doc.file_sha256 }}</div>
+
+      <div class="detail-label">Description</div>
+      <div>{{ doc.description|default:"No description provided." }}</div>
+
+      <div class="detail-label">Uploaded (UTC)</div>
+      <div>{{ doc.created_at|date:"Y-m-d H:i:s" }}</div>
+    </div>
+  </div>
+</section>
+
+{% if is_owner %}
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Sharing Summary</h2>
+    <a href="/documents/{{ doc.id }}/sharing/" class="btn btn-secondary btn-sm">Configure Permissions</a>
+  </div>
+  <div class="panel-body">
+    {% if active_shares %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Recipient</th>
+              <th>Permission</th>
+              <th>Status</th>
+              <th>Updated (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for perm in active_shares %}
+            <tr>
+              <td>{{ perm.recipient.email }}</td>
+              <td>{{ perm.permission_level }}</td>
+              <td>
+                {% if perm.is_revoked %}
+                  <span class="badge badge-denied">REVOKED</span>
+                {% else %}
+                  <span class="badge badge-success">ACTIVE</span>
+                {% endif %}
+              </td>
+              <td>{{ perm.updated_at|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>Private by default — not shared with any users.</p></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Document Audit Trail</h2>
+  </div>
+  <div class="panel-body">
+    {% if doc_audits %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Action</th>
+              <th>Outcome</th>
+              <th>Actor</th>
+              <th>Detail</th>
+              <th>Time (UTC)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in doc_audits %}
+            <tr>
+              <td class="mono">#{{ ev.sequence_number }}</td>
+              <td>{{ ev.action }}</td>
+              <td><span class="badge {% if ev.outcome == 'SUCCESS' %}badge-success{% elif ev.outcome == 'DENIED' %}badge-denied{% else %}badge-failure{% endif %}">{{ ev.outcome }}</span></td>
+              <td>{{ ev.actor_identity }}</td>
+              <td>{{ ev.detail }}</td>
+              <td>{{ ev.timestamp|date:"Y-m-d H:i:s" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No audit records for this document.</p></div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

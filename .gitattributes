@@ -1,0 +1,7 @@
+# Ensure Linux shell scripts and Docker files always keep LF line endings across Windows/Linux
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf

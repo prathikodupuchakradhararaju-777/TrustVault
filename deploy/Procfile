@@ -1,1 +1,1 @@
-web: ./scripts/docker_entrypoint.sh
+web: /app/scripts/docker_entrypoint.sh

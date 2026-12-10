@@ -1,0 +1,22 @@
+# Exclude secrets, local DB clusters, test artifacts, and git metadata from Docker image
+.git
+.gitignore
+.github
+.env
+.env.*
+!.env.example
+.secrets
+.pgdata
+.venv
+venv
+.pytest_cache
+__pycache__
+*.py[cod]
+staticfiles
+docs/screenshots
+tests
+*.log
+*.pid
+*.dump
+*.key
+*.pem

@@ -7,11 +7,16 @@ from apps.common.http import api_error, wants_json
 
 
 def health_check(request: HttpRequest) -> JsonResponse:
-    """Verify PostgreSQL connectivity without disclosing infrastructure details."""
+    """Verify PostgreSQL connectivity and schema readiness without disclosing internals."""
     try:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
+            cursor.execute(
+                "SELECT 1, to_regclass('public.accounts_user') IS NOT NULL, "
+                "to_regclass('public.audit_auditlog') IS NOT NULL"
+            )
+            row = cursor.fetchone()
+        if not row or not all(row):
+            return JsonResponse({"status": "degraded", "database": "unavailable"}, status=503)
         return JsonResponse({"status": "ok", "database": "connected"}, status=200)
     except Exception:
         return JsonResponse({"status": "degraded", "database": "unavailable"}, status=503)

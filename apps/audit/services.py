@@ -289,11 +289,13 @@ def verify_audit_integrity(*, update_state: bool = True) -> dict:
         ):
             errors.append("Database AuditCheckpoint hash does not match audit log entry.")
 
-    # Verify external protected checkpoint file
-    checkpoint_seq = None
+    # Verify external protected checkpoint file (if present on filesystem)
+    checkpoint_seq = db_ckpt.sequence_number if db_ckpt else None
     checkpoint_verified = False
+    external_checkpoint_present = False
     checkpoint_path = Path(settings.AUDIT_CHECKPOINT_FILE)
     if checkpoint_path.exists():
+        external_checkpoint_present = True
         try:
             ext = json.loads(checkpoint_path.read_text(encoding="utf-8"))
             checkpoint_seq = int(ext["sequence_number"])
@@ -319,7 +321,11 @@ def verify_audit_integrity(*, update_state: bool = True) -> dict:
         except (ValueError, KeyError, OSError, TypeError) as exc:
             errors.append(f"External checkpoint could not be parsed: {exc}")
     else:
-        checkpoint_verified = head_seq == 0
+        # On ephemeral web containers (e.g. Render Free), verify against persistent DB AuditCheckpoint
+        if head_seq == 0:
+            checkpoint_verified = True
+        elif db_ckpt is not None and db_ckpt.sequence_number == head_seq and not errors:
+            checkpoint_verified = True
 
     valid = len(errors) == 0
     now_utc = datetime.now(timezone.utc)
@@ -337,6 +343,7 @@ def verify_audit_integrity(*, update_state: bool = True) -> dict:
         "head_hash": head_hash,
         "checkpoint_sequence": checkpoint_seq,
         "checkpoint_verified": checkpoint_verified,
+        "external_checkpoint_present": external_checkpoint_present,
         "errors": errors,
         "verified_at": _format_utc_iso(now_utc),
     }

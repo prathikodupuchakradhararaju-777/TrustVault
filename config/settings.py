@@ -31,16 +31,34 @@ def _require_secret(name: str) -> str:
 SECRET_KEY = _require_secret("DJANGO_SECRET_KEY")
 DEBUG = _env_bool("DJANGO_DEBUG", default=False)
 
+if not DEBUG and (len(SECRET_KEY) < 32 or SECRET_KEY.startswith("change-me")):
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be at least 32 non-placeholder characters in production.")
+
 ALLOWED_HOSTS = [
     h.strip()
     for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if h.strip()
 ]
 
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME:
+    if "*" in RENDER_EXTERNAL_HOSTNAME:
+        raise ImproperlyConfigured("RENDER_EXTERNAL_HOSTNAME must not contain wildcards.")
+    if RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+if not DEBUG and "*" in ALLOWED_HOSTS:
+    raise ImproperlyConfigured("Wildcard '*' is prohibited in ALLOWED_HOSTS in production.")
+
+
 # Audit HMAC secret MUST reside outside PostgreSQL
 def _load_audit_hmac_secret() -> bytes:
     raw = os.environ.get("TRUSTVAULT_AUDIT_HMAC_SECRET", "").strip()
     if raw:
+        if not DEBUG and (len(raw) < 32 or raw.startswith("change-me")):
+            raise ImproperlyConfigured(
+                "TRUSTVAULT_AUDIT_HMAC_SECRET must be at least 32 non-placeholder characters in production."
+            )
         return raw.encode("utf-8")
     key_file = os.environ.get("TRUSTVAULT_AUDIT_HMAC_KEY_FILE", "").strip()
     if key_file:
@@ -50,6 +68,8 @@ def _load_audit_hmac_secret() -> bytes:
         if p.exists():
             content = p.read_text(encoding="utf-8").strip()
             if content:
+                if not DEBUG and len(content) < 32:
+                    raise ImproperlyConfigured("Audit HMAC key file must be at least 32 characters in production.")
                 return content.encode("utf-8")
     raise ImproperlyConfigured(
         "TRUSTVAULT_AUDIT_HMAC_SECRET or TRUSTVAULT_AUDIT_HMAC_KEY_FILE must be configured."
@@ -123,6 +143,12 @@ _is_migration_or_test = (
 
 _runtime_db_url = os.environ.get("DATABASE_URL", "").strip()
 _migration_db_url = os.environ.get("MIGRATION_DATABASE_URL", "").strip()
+_provisioning_db_url = os.environ.get("PROVISIONING_DATABASE_URL", "").strip()
+
+if not DEBUG and _provisioning_db_url and _runtime_db_url and _runtime_db_url == _provisioning_db_url:
+    raise ImproperlyConfigured(
+        "DATABASE_URL must use the restricted runtime role rather than PROVISIONING_DATABASE_URL."
+    )
 
 _selected_db_url = (_migration_db_url or _runtime_db_url) if _is_migration_or_test else _runtime_db_url
 if not _selected_db_url:
@@ -200,17 +226,26 @@ CSRF_COOKIE_SECURE = SECURE_COOKIES
 TRUSTED_PROXY_HEADERS = _env_bool("TRUSTVAULT_TRUSTED_PROXY_HEADERS", default=False)
 if TRUSTED_PROXY_HEADERS:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    CSRF_TRUSTED_ORIGINS = [
-        origin.strip()
-        for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
-        if origin.strip()
-    ]
+
+CSRF_TRUSTED_ORIGINS = []
+for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(","):
+    cleaned = origin.strip()
+    if cleaned:
+        if "*" in cleaned:
+            raise ImproperlyConfigured("Wildcard '*' is prohibited in DJANGO_CSRF_TRUSTED_ORIGINS.")
+        CSRF_TRUSTED_ORIGINS.append(cleaned)
+
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 if SECURE_COOKIES:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = False
-    SECURE_SSL_REDIRECT = _env_bool("TRUSTVAULT_FORCE_HTTPS", default=False)
+    SECURE_SSL_REDIRECT = _env_bool("TRUSTVAULT_FORCE_HTTPS", default=True)
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"

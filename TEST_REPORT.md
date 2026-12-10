@@ -5,6 +5,7 @@
 - Database: Real PostgreSQL 17.12 (`test_trustvault` isolated database + `test_render_managed_sim` non-superuser managed DB simulation)
 - Dependency Check: `python -m pip check` → `No broken requirements found.`
 - Deploy Check: `python manage.py check --deploy --fail-level ERROR` (under `DJANGO_DEBUG=False`, `RENDER_EXTERNAL_HOSTNAME`, Base64 secrets, HTTPS settings) → exit code `0`
+- CI-Mode Regression Run (`DJANGO_DEBUG=False`, `RENDER_EXTERNAL_HOSTNAME=trustvault-ci.onrender.com`, `collectstatic`, `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p django -v`) → **36 passed, 0 failed, 0 skipped** (`140.37s`)
 - Test Runner: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p django -v`
 - Browser Engine: Microsoft Edge / Chromium via Playwright `sync_api` against `live_server`
 - Mocks of Authz / Permissions / Audit / DB: **None (0)**

@@ -29,9 +29,9 @@ jobs:
       DJANGO_DEBUG: "False"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
       RENDER_EXTERNAL_HOSTNAME: trustvault-ci.onrender.com
-      TRUSTVAULT_SECURE_COOKIES: "True"
-      TRUSTVAULT_TRUSTED_PROXY_HEADERS: "True"
-      TRUSTVAULT_FORCE_HTTPS: "True"
+      TRUSTVAULT_SECURE_COOKIES: "False"
+      TRUSTVAULT_TRUSTED_PROXY_HEADERS: "False"
+      TRUSTVAULT_FORCE_HTTPS: "False"
       TRUSTVAULT_AUDIT_HMAC_SECRET: ci-ephemeral-hmac-secret-key-not-for-production-use-64chars
       PGHOST: 127.0.0.1
       PGPORT: "5432"
@@ -52,14 +52,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          playwright install chromium
+          playwright install --with-deps chromium
       - name: Initialize PostgreSQL roles, migrate, and run deploy checks
         run: |
           python scripts/init_db_roles.py init
           python manage.py migrate
           python scripts/init_db_roles.py restrict
           python manage.py collectstatic --noinput
-          python manage.py check --deploy --fail-level ERROR
+          TRUSTVAULT_SECURE_COOKIES=True TRUSTVAULT_TRUSTED_PROXY_HEADERS=True TRUSTVAULT_FORCE_HTTPS=True python manage.py check --deploy --fail-level ERROR
       - name: Run full security, deployment, concurrency, and browser E2E test suite
         run: |
           PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p django -v

@@ -63,6 +63,14 @@ def allow_test_flush_with_audit_triggers():
 
 
 @pytest.fixture(autouse=True)
+def non_https_test_server_settings(settings):
+    """Django test Client and live_server use local HTTP; production HTTPS flags are tested in subprocesses."""
+    settings.SECURE_SSL_REDIRECT = False
+    settings.SESSION_COOKIE_SECURE = False
+    settings.CSRF_COOKIE_SECURE = False
+
+
+@pytest.fixture(autouse=True)
 def isolated_audit_checkpoint(tmp_path, settings):
     """Ensure every test uses an isolated external checkpoint file."""
     ckpt_file = tmp_path / "audit_checkpoint.json"

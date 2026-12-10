@@ -171,3 +171,28 @@ The follow-up prompt instructed inspecting the pushed GitHub repository (`prathi
 - **Render CLI / Dashboard Authorization:** No `render` CLI or Render API token is authenticated in this local workspace, and Docker Desktop is not installed locally; therefore `docker build` could not be executed locally and live Render provisioning requires authorizing the Blueprint in the Render Dashboard.
 - **Render Free Tier Limits:** Free web service spins down after 15 minutes idle (512 MB RAM); Free PostgreSQL (1 GB) expires 30 days after creation unless upgraded or backed up/migrated ([deploy/backup_restore.md](deploy/backup_restore.md)).
 - **Process Env Boundary:** Stripping `PROVISIONING_DATABASE_URL` before `exec gunicorn` protects against app-level credential introspection, not host/platform root compromise.
+
+---
+
+## 6. Follow-Up Prompt: GitHub Actions CI Failure Diagnosis & Fix
+
+### Prompt Summary
+The pushed `main` branch failed the `"Run full security, deployment, concurrency, and browser E2E test suite"` stage in GitHub Actions (`.github/workflows/ci.yml`), while dependency installation, PostgreSQL role initialization, migrations, and `manage.py check --deploy` succeeded.
+
+### Issue 9: Job-Level HTTPS Redirect & Secure Cookie Flags Caused `301` and `ERR_SSL_PROTOCOL_ERROR` in CI Pytest
+**Initial approach:**
+`.github/workflows/ci.yml` set `TRUSTVAULT_SECURE_COOKIES: "True"`, `TRUSTVAULT_TRUSTED_PROXY_HEADERS: "True"`, and `TRUSTVAULT_FORCE_HTTPS: "True"` at the job `env:` level for all steps, and only ran `playwright install chromium` without `--with-deps`.
+
+**Problem discovered:**
+Reproducing the exact CI environment variables locally against PostgreSQL 17 immediately reproduced 28/36 test failures: Django `SecurityMiddleware` (`SECURE_SSL_REDIRECT=True`) returned `301 Moved Permanently` (`https://testserver/...`) to every HTTP Django `Client()` test request, and Playwright's `live_server` navigation to `http://localhost:<port>/` failed with `net::ERR_SSL_PROTOCOL_ERROR`. Additionally, Ubuntu CI runners require `playwright install --with-deps chromium` for Chromium system libraries.
+
+**Correction:**
+1. Scoped `TRUSTVAULT_SECURE_COOKIES=True`, `TRUSTVAULT_TRUSTED_PROXY_HEADERS=True`, and `TRUSTVAULT_FORCE_HTTPS=True` exclusively to the `manage.py check --deploy --fail-level ERROR` step in `.github/workflows/ci.yml` (and verified via subprocess in `test_render_hostname_csrf_base64_secrets_and_deploy_check`), while keeping HTTP-compatible test flags during `pytest`.
+2. Added `non_https_test_server_settings` autouse fixture in `tests/conftest.py` so in-process HTTP `Client()` and `live_server` tests never break if HTTPS env vars are exported in a runner environment.
+3. Updated `.github/workflows/ci.yml` to run `playwright install --with-deps chromium`.
+
+**Verification:**
+Reproduced CI mode locally (`DJANGO_DEBUG=False`, `RENDER_EXTERNAL_HOSTNAME=trustvault-ci.onrender.com`, `collectstatic`, `manage.py check --deploy --fail-level ERROR`, followed by `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p django -v`): `check --deploy` exited `0`, and all **36/36** tests passed (`140.37s`).
+
+### External Tooling Note
+- `gh` CLI is not installed in the local workspace and GitHub Actions logs for the private repository could not be fetched directly via CLI; failure was diagnosed by inspecting `.github/workflows/ci.yml` and reproducing the exact CI environment variables against local PostgreSQL 17.

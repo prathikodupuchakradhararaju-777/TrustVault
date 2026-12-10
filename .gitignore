@@ -1,0 +1,43 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Local Secrets (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+.secrets/
+*.key
+*.pem
+
+# Local PostgreSQL Cluster & Volumes
+.pgdata/
+pgdata/
+postgres-data/
+*.log
+*.pid
+
+# Uploaded / Temporary / Test Artifacts
+media/
+uploads/
+staticfiles/
+tmp/
+temp/
+test-results/
+playwright-report/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
